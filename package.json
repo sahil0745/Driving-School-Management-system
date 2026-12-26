@@ -1,0 +1,12 @@
+{
+  "name": "driveflow",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "npm install --prefix server && npm install --prefix client && npm run setup --prefix server",
+    "dev": "concurrently -k -n db,api,web -c gray,yellow,cyan \"npm run db --prefix server\" \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "test": "npm test --prefix server",
+    "build": "npm run build --prefix client"
+  },
+  "devDependencies": { "concurrently": "^9.2.1" }
+}
