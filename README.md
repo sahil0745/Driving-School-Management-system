@@ -77,6 +77,14 @@ server/tests            API tests
 - **Make only delivers.** It receives events and sends email. It cannot change bookings or payments.
 - **Private documents.** Files are checked by content and opened only through the API after an access check.
 
+## Team
+
+| Part | Built by |
+|---|---|
+| Backend API | [Lavish-Root](https://github.com/Lavish-Root) |
+| Database: Prisma schema, migrations, seed data, deployment | [shreyansh-hacker](https://github.com/shreyansh-hacker) |
+| Frontend | [sahil0745](https://github.com/sahil0745) and [Lavish-Root](https://github.com/Lavish-Root) |
+
 ## More documentation
 
 - [API reference](docs/API.md)
