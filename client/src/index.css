@@ -1,59 +1,311 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/anek-latin/standard.css';
+@import '@fontsource-variable/manrope/wght.css';
+@import '@fontsource-variable/inter/wght.css';
 
-@theme {
-  --font-sans: 'Anek Latin Variable', 'Segoe UI', system-ui, sans-serif;
-  --color-sign: #12479a;        /* highway information-sign blue */
-  --color-sign-deep: #0d3677;
-  --color-sign-tint: #e9f0fa;
-  --color-asphalt: #3a4048;
-  --color-asphalt-deep: #2d3239;
-  --color-signal: #f6b800;      /* kerb and centre-line yellow */
-  --color-plate-red: #c4161c;   /* L-plate red */
-  --color-go: #0f7a45;
-  --color-caution: #8f5600;
-  --color-ground: #f3f5f9;
-  --color-line: #e0e5ec;
-  --color-ink: #1a2430;
-  --color-muted: #566272;
+/* The rupee sign on its own (1 kB each). Without these, one ₹ makes the browser fetch both extended fonts, 97 kB. */
+@font-face { font-family: 'Inter Variable'; src: url('./fonts/inter-rupee.woff2') format('woff2-variations'); font-weight: 100 900; font-display: swap; unicode-range: U+20B9; }
+@font-face { font-family: 'Manrope Variable'; src: url('./fonts/manrope-rupee.woff2') format('woff2-variations'); font-weight: 200 800; font-display: swap; unicode-range: U+20B9; }
+
+/* A laptop window with little height: the menu tightens so every entry stays in view. */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 940px));
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ---------- Tokens ----------
+   Every colour in the app comes from here. Light values first, dark values below. */
+:root {
+  color-scheme: light;
+  --canvas: #f5f6f8;
+  --porcelain: #fcfcfd;
+  --surface: #ffffff;
+  --surface-2: #f8f9fb;
+  --raised: #ffffff;
+  --silver: #eef0f3;
+  --line: #e1e5eb;
+  --line-strong: #ccd2db;
+  --divider: #edf0f4;
+
+  --ink: #17191d;
+  --ink-2: #434a56;
+  --muted: #626b79;
+
+  --brand: #c53b1c;
+  --brand-hover: #a93217;
+  --on-brand: #ffffff;
+  --brand-text: #c53b1c;
+  --vermilion: #d94320;
+  --accent: #ff6035;
+  --brand-soft: #fff0e9;
+  --brand-wash: #fff7f3;
+
+  /* Graphite feature areas stay dark in both themes. */
+  --carbon: #141518;
+  --graphite: #1d1f23;
+  --graphite-2: #292c31;
+  --graphite-line: #3a3e45;
+  --on-dark: #e8eaf0;
+  --on-dark-2: #aeb5c1;
+
+  --steel: #4563a6;
+  --steel-soft: #eaf0fc;
+  --teal: #08796c;
+  --teal-soft: #e3f5f1;
+  --good: #047857;
+  --good-soft: #ecfdf5;
+  --warn: #a16207;
+  --warn-soft: #fff7e2;
+  --bad: #b42318;
+  --bad-soft: #fef2f2;
+  --info: #1d4ed8;
+  --info-soft: #eff6ff;
+
+  /* Tyres, seat and trim of the drawn vehicles. Lighter where they stand on something dark. */
+  --tyre: #17191d;
+  --part-1: #30353d;
+  --part-2: #23272e;
+
+  --shadow-1: 0 1px 2px rgb(20 21 24 / 0.05);
+  --shadow-2: 0 10px 28px -14px rgb(20 21 24 / 0.22), 0 2px 6px -2px rgb(20 21 24 / 0.06);
+  --shadow-3: 0 24px 56px -18px rgb(20 21 24 / 0.32), 0 4px 14px -4px rgb(20 21 24 / 0.1);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --mark: var(--vermilion);
+  --chart-1: #d94320;
+  --chart-2: #4563a6;
+  --chart-3: #17a08e;
 }
 
+[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #101114;
+  --porcelain: #151619;
+  --surface: #1c1e22;
+  --surface-2: #212328;
+  --raised: #24272d;
+  --silver: #2a2d33;
+  --line: #343840;
+  --line-strong: #4a4f59;
+  --divider: #2a2d33;
+
+  --ink: #f5f6f8;
+  --ink-2: #b8bec9;
+  --muted: #98a0ad;
+
+  --brand: #ff7954;
+  --brand-hover: #ff9271;
+  --on-brand: #1b0d08;
+  --brand-text: #ff8f6e;
+  --vermilion: #ff7954;
+  --accent: #ff7954;
+  --brand-soft: #40261f;
+  --brand-wash: #291d1a;
+
+  --graphite: #1f2126;
+  --graphite-2: #2c2f36;
+
+  --steel: #93abe6;
+  --steel-soft: #252d3f;
+  --teal: #55bcae;
+  --teal-soft: #17302d;
+  --good: #52c593;
+  --good-soft: #14302a;
+  --warn: #e6b450;
+  --warn-soft: #342a13;
+  --bad: #ff9488;
+  --bad-soft: #3d1f1d;
+  --info: #93b4ff;
+  --info-soft: #1e2a45;
+
+  --tyre: #3f4650;
+  --part-1: #616a77;
+  --part-2: #747e8c;
+
+  --mark: var(--accent);
+  --chart-1: #f26b45;
+  --chart-2: #5f80da;
+  --chart-3: #2aa795;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 12px 30px -14px rgb(0 0 0 / 0.7);
+  --shadow-3: 0 24px 60px -18px rgb(0 0 0 / 0.8);
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Manrope Variable', 'Inter Variable', 'Segoe UI', sans-serif;
+
+  --color-canvas: var(--canvas);
+  --color-porcelain: var(--porcelain);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-raised: var(--raised);
+  --color-silver: var(--silver);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-divider: var(--divider);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
+  --color-brand-text: var(--brand-text);
+  --color-vermilion: var(--vermilion);
+  --color-accent: var(--accent);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-wash: var(--brand-wash);
+  --color-carbon: var(--carbon);
+  --color-graphite: var(--graphite);
+  --color-graphite-2: var(--graphite-2);
+  --color-graphite-line: var(--graphite-line);
+  --color-on-dark: var(--on-dark);
+  --color-on-dark-2: var(--on-dark-2);
+  /* State colours for text and marks on graphite, in both themes. */
+  --color-good-on-dark: #5fd0a2;
+  --color-warn-on-dark: #f3c26b;
+  --color-bad-on-dark: #ff9b86;
+  --color-steel: var(--steel);
+  --color-steel-soft: var(--steel-soft);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-dialog: 20px;
+  --shadow-card: var(--shadow-1);
+  --shadow-raise: var(--shadow-2);
+  --shadow-pop: var(--shadow-3);
+  --ease-glide: var(--ease);
+  --breakpoint-2xs: 22.5rem;
+  --breakpoint-xs: 26rem;
+}
+
+/* ---------- Base ---------- */
 @layer base {
-  html { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-ground); font-size: 16px; }
-  body { min-height: 100dvh; line-height: 1.45; font-weight: 420; }
-  h1, h2, h3 { font-stretch: 108%; font-weight: 640; line-height: 1.15; text-wrap: balance; }
-  button { cursor: pointer; }
-  button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 3px solid var(--color-signal); outline-offset: 2px; border-radius: 4px; }
-  td, .num { font-variant-numeric: tabular-nums; }
+  html { font-family: var(--font-sans); color: var(--ink); background: var(--canvas); font-size: 16px; -webkit-text-size-adjust: 100%; }
+  html:has(.app-shell) { scrollbar-gutter: stable; }
+  body { min-height: 100dvh; font-size: 15px; line-height: 1.5; font-feature-settings: 'cv11', 'ss03'; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.018em; line-height: 1.2; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  b, strong { font-weight: 600; }
+  button, select, summary, label[for], input[type='checkbox'], input[type='radio'] { cursor: pointer; }
+  button:disabled, select:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--vermilion); outline-offset: 2px; border-radius: 6px; }
+  .on-graphite { --mark: var(--accent); }
+  .on-graphite :focus-visible { outline-color: #ff8c6b; }
+  ::selection { background: var(--accent); color: #17191d; }
+  td, th, dd, time, .num { font-variant-numeric: tabular-nums; }
+  img, svg { flex-shrink: 0; }
+  dialog { color: inherit; }
 }
 
+/* ---------- Building blocks ---------- */
 @layer components {
-  .field { @apply w-full rounded-lg border border-[#aeb8c4] bg-white px-3 py-2 text-ink placeholder:text-[#6d7886]; min-height: 42px; }
-  .field[aria-invalid='true'] { @apply border-plate-red; }
-  .panel { @apply rounded-xl border border-line bg-white; box-shadow: 0 1px 2px rgb(20 40 80 / 0.05), 0 4px 14px rgb(20 40 80 / 0.045); }
+  .card { @apply rounded-card border border-line bg-surface; box-shadow: var(--shadow-1); }
+  /* Premium dark area. The light falls from the upper right, like a studio lamp. */
+  .graphite { --tyre: #3f4650; --part-1: #616a77; --part-2: #747e8c; }
+  .graphite { @apply rounded-card bg-graphite text-white; background-image: radial-gradient(120% 140% at 88% -10%, rgb(255 255 255 / 0.09), transparent 58%); }
+  [data-theme='dark'] .graphite { box-shadow: inset 0 0 0 1px var(--line); }
 
-  /* High-security registration plate, as fitted to Indian vehicles. */
-  .plate { @apply inline-flex items-stretch overflow-hidden rounded-[3px] border-[1.5px] border-[#20272f] bg-white whitespace-nowrap text-[#14191f]; font-weight: 720; font-stretch: 84%; letter-spacing: 0.03em; line-height: 1; }
-  .plate i { @apply flex items-end bg-[#1f4fae] px-[3px] pb-[2px] text-white not-italic; font-size: 0.5em; font-weight: 600; letter-spacing: 0; }
-  .plate b { @apply px-[6px] pt-[5px] pb-[3px]; font-weight: inherit; }
+  .field { @apply w-full rounded-control border border-line-strong bg-surface px-3.5 text-[15px] text-ink transition-[border-color,box-shadow] duration-150; min-height: 46px; }
+  textarea.field { @apply py-2.5; min-height: 92px; resize: vertical; }
+  .field::placeholder { color: var(--muted); opacity: 1; }
+  .field:hover:not(:disabled) { border-color: var(--muted); }
+  .field:focus { outline: none; border-color: var(--vermilion); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vermilion) 20%, transparent); }
+  .field[aria-invalid='true'] { border-color: var(--bad); }
+  .field[aria-invalid='true']:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 18%, transparent); }
+  .field:disabled { @apply bg-silver text-muted; }
+  select.field { appearance: none; padding-right: 38px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23808896' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+  input[type='search']::-webkit-search-cancel-button { display: none; }
 
-  /* Overhead gantry sign: blue panel with an inset white rule. */
-  .gantry { @apply bg-sign text-white; box-shadow: inset 0 0 0 5px var(--color-sign), inset 0 0 0 7px rgb(255 255 255 / 0.85); }
-  .sidebar { @apply text-white; background: linear-gradient(180deg, #12479a, #0a2b61); }
+  /* Indian high-security registration plate. A real plate is white in any theme. */
+  .plate { @apply inline-flex items-stretch overflow-hidden rounded-[5px] whitespace-nowrap; background: #fff; color: #14161a; box-shadow: inset 0 0 0 1.5px #22262d, 0 1px 2px rgb(0 0 0 / 0.12); font-weight: 700; letter-spacing: 0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .plate i { @apply grid place-items-end px-[4px] pb-[3px] font-semibold not-italic; background: #2350a8; color: #fff; font-size: 0.5em; letter-spacing: 0; margin: 1.5px 0 1.5px 1.5px; border-radius: 3px 0 0 3px; }
+  .plate b { @apply px-[8px] py-[6px]; font-weight: inherit; }
 
-  /* Road lanes for the day board. */
-  .lane { background: var(--color-asphalt); background-image: linear-gradient(90deg, rgb(255 255 255 / 0.55) 60%, transparent 0); background-size: 28px 2px; background-repeat: repeat-x; background-position: 0 100%; }
-  .lane:last-child { background-image: none; }
+  .skeleton { @apply rounded-lg; background: linear-gradient(100deg, var(--silver) 40%, var(--divider) 50%, var(--silver) 60%) 0 0 / 220% 100%; animation: shimmer 1.4s linear infinite; }
+  .link { @apply font-semibold text-brand-text underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current; }
 
-  .skeleton { @apply animate-pulse rounded bg-[#dde3e9]; }
+  /* Rows that open something. */
+  .row-link { @apply transition-colors duration-150 hover:bg-surface-2; }
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 }
+
+/* ---------- Motion ----------
+   Everything moves with transform and opacity on one easing curve, and only once when it first appears. */
+@keyframes shimmer { to { background-position: -220% 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes settle { from { opacity: 0; transform: scale(1.035); } }
+@keyframes arrive { from { opacity: 0; transform: translateX(34px); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.7); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes draw-loop { 0% { stroke-dashoffset: 1; } 62%, 88% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+@keyframes ring { from { stroke-dashoffset: var(--ring-from, 1); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@keyframes drive { to { stroke-dashoffset: -1; } }
+@keyframes pulse-dot { 50% { opacity: 0.35; } }
+
+@layer utilities {
+  .rise { animation: rise 420ms var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  .fade { animation: fade 320ms var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  .settle { animation: settle 550ms var(--ease) both; }
+  .arrive { animation: arrive 550ms var(--ease) both; animation-delay: 80ms; }
+  .pop { animation: pop 300ms var(--ease) both; animation-delay: calc(var(--d, 0) * 1ms); }
+  .draw { stroke-dasharray: 1; animation: draw var(--t, 900ms) var(--ease) both; animation-delay: calc(var(--d, 0) * 1ms); }
+  .grow-x { transform-origin: left; animation: grow-x 550ms var(--ease) both; animation-delay: calc(var(--d, 0) * 1ms); }
+  .grow-y { transform-origin: bottom; animation: grow-y 550ms var(--ease) both; animation-delay: calc(var(--d, 0) * 1ms); }
+  .safe-b { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+}
+
+/* Dialogs and menus ease in and out; the browser handles focus. */
+dialog.sheet { opacity: 0; transform: translateY(6px) scale(0.98); transition: opacity 200ms var(--ease), transform 200ms var(--ease), overlay 200ms allow-discrete, display 200ms allow-discrete; }
+dialog.sheet[open] { opacity: 1; transform: none; }
+dialog.sheet::backdrop { background: rgb(16 17 20 / 0); transition: background-color 200ms var(--ease), overlay 200ms allow-discrete, display 200ms allow-discrete; }
+dialog.sheet[open]::backdrop { background: rgb(16 17 20 / 0.52); }
+@starting-style {
+  dialog.sheet[open] { opacity: 0; transform: translateY(6px) scale(0.98); }
+  dialog.sheet[open]::backdrop { background: rgb(16 17 20 / 0); }
+}
+dialog.drawer { transform: translateX(-100%); transition: transform 260ms var(--ease), overlay 260ms allow-discrete, display 260ms allow-discrete; }
+dialog.drawer[open] { transform: none; }
+dialog.drawer::backdrop { background: rgb(16 17 20 / 0); transition: background-color 260ms var(--ease), overlay 260ms allow-discrete, display 260ms allow-discrete; }
+dialog.drawer[open]::backdrop { background: rgb(16 17 20 / 0.52); }
+@starting-style {
+  dialog.drawer[open] { transform: translateX(-100%); }
+  dialog.drawer[open]::backdrop { background: rgb(16 17 20 / 0); }
+}
+.menu { transform-origin: var(--origin, top right); animation: menu-in 160ms var(--ease) both; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+
+/* Moving from a role card to its sign-in page: the photo travels, the rest crossfades. */
+::view-transition-group(*) { animation-duration: 380ms; animation-timing-function: var(--ease); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
+::view-transition-old(role-photo), ::view-transition-new(role-photo) { height: 100%; width: 100%; object-fit: cover; overflow: clip; }
+
+/* Theme switch: colours ease together for a moment, then normal transitions return. */
+.theme-shift, .theme-shift *, .theme-shift *::before, .theme-shift *::after { transition: background-color 240ms var(--ease), border-color 240ms var(--ease), color 240ms var(--ease), fill 240ms var(--ease), stroke 240ms var(--ease) !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Print: invoices are always on clean white A4 ---------- */
+@page { size: A4; margin: 14mm; }
+/* A sheet of paper stays light in the dark theme, on screen as well as in print. */
+.paper { color-scheme: light; --canvas: #fff; --surface: #fff; --surface-2: #fff; --ink: #17191d; --ink-2: #434a56; --muted: #565f6c; --line: #d5dae1; --divider: #e4e8ed; --brand-text: #a93217; --vermilion: #d94320; --surface: #fff; --line-strong: #b9c0ca; --silver: #eef0f3; --mark: #d94320; background: #fff; color: #17191d; }
+
 @media print {
+  :root, [data-theme='dark'] { color-scheme: light; --canvas: #fff; --surface: #fff; --surface-2: #fff; --ink: #17191d; --ink-2: #434a56; --muted: #565f6c; --line: #d5dae1; --divider: #e4e8ed; --brand-text: #a93217; --vermilion: #d94320; }
   .no-print { display: none !important; }
-  html { background: #fff; }
-  .panel { border: 0; }
+  main:has(.paper) header:has(h1) { display: none; } /* an invoice prints as the sheet alone */
+  html, body { background: #fff; }
+  .card { border: 0; box-shadow: none; }
 }

@@ -10,6 +10,8 @@ const hosting = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url
 const headers = Object.fromEntries(hosting.headers[0].headers.map((h) => [h.key, h.value]));
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Every icon in one small file, instead of a separate request for each.
+  build: { rollupOptions: { output: { manualChunks: (id) => (id.includes('/lucide-react/') ? 'icons' : undefined) } } },
   server: { port: 5173, strictPort: true, proxy },
   preview: { port: 5173, strictPort: true, proxy, headers },
 });

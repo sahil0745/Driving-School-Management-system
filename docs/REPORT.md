@@ -17,6 +17,7 @@ DriveFlow is built and runs on this computer. All five roles, the booking engine
 | Fleet, breakdowns, replacements, fuel, fines | Done |
 | Payments, refunds, invoices, expenses, payouts | Done |
 | Dashboards and reports | Done |
+| Interface redesign, all screens | Done |
 | Make.com workflows | Connected and tested. All seven event types ran in practice mode, and one real email (a lesson reminder) was accepted by Gmail on 26 December |
 | Gemini features | Working. All four features answered with the real key on 26 December |
 | Cloudinary storage | Built, never tried with a real account. Local storage works |
@@ -24,15 +25,44 @@ DriveFlow is built and runs on this computer. All five roles, the booking engine
 | SMS sending | Not built. Staff copy a draft |
 | Deployment | Files ready, nothing deployed |
 
+## Interface
+
+The whole interface was redesigned on 26 December in graphite, white and vermilion, with the Manrope and Inter typefaces served by the app itself.
+
+- `/login` is a role page. Each role has its own sign-in page: `/login/owner`, `/login/staff`, `/login/instructor`, `/login/learner` and `/login/parent`. The page only sets the look. The server decides what an account can open.
+- Each role has its own home page. The calendar has day and week views, and a list by day on phones.
+- Flowcharts for enquiries, joining, lessons, licences, breakdowns and automation are drawn from real records.
+- Light and dark themes. Invoices always print on white, without the menus.
+- The photographs and the learner car are AI-generated. They do not show real people, staff or vehicles.
+- Pictures of the new screens, with a before and after, are in [screenshots](screenshots).
+
 ## What was tested
 
 - **API tests:** 72 of 72 pass. They cover booking rules, two people booking the same slot at once, money, licence rules, permissions, automation and AI fallback.
-- **Browser:** the full demonstration from enquiry to owner dashboard, and the forms for each role. The last step of moving a lesson was checked by the API tests, not in the browser.
+- **Browser:** the full demonstration from enquiry to owner dashboard, and the forms for each role, including moving, cancelling, starting and completing a lesson. Also the notification bell, learner search, themes and menu size.
+- **Screen sizes:** the main pages were checked in Chrome at 14 widths, from 320 to 1920 pixels. None scrolls sideways.
+- **Keyboard:** the role page, learner sign-in, owner dashboard, booking dialog and finance tabs were used with the keyboard only.
 - **Production mode:** the built site ran with the hosting security headers on this computer.
 - **Clean install:** `npm run setup` worked on a fresh copy, and `npm run dev` starts everything.
 - **Make:** 9 of 9 live checks pass: seven event types, a repeated event, and a wrong token. Real events from the app also arrived.
 
 There are no automated browser tests.
+
+### Speed
+
+Measured with Lighthouse 13.9.1 on this computer, with the production build. The phone figures simulate a slow phone and network, and change a little from run to run.
+
+| Page | Performance | Accessibility | Best practices | Largest item shown after |
+|---|---|---|---|---|
+| Role page, phone | 90 to 100 | 100 | 96 | 1.0 to 3.5 s |
+| Learner sign-in, phone | 98, once 69 | 100 | 96 | 2.2 s |
+| Learner home, phone | 88 to 94 | 100 | 100 | 2.8 to 3.3 s |
+| Role page, desktop | 100 | 100 | 96 | 0.7 s |
+| Owner home, desktop | 100 | 100 | 100 | 0.8 s |
+
+The single 69 came from a pause that Lighthouse could not link to the app's code. Two repeat runs gave 98.
+
+The sign-in pages lose four points in best practices because the browser logs a "401" when the app asks whether someone is already signed in. This is expected.
 
 ## Database
 

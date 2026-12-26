@@ -18,7 +18,7 @@ npm run setup
 npm run dev
 ```
 
-Open http://localhost:5173. `npm run setup` creates `server/.env` with random secrets, creates the tables and loads fictional demo data. It is safe to run again.
+Open http://localhost:5173, choose a role and sign in. `npm run setup` creates `server/.env` with random secrets, creates the tables and loads fictional demo data. It is safe to run again.
 
 ### Demo accounts
 
@@ -59,6 +59,9 @@ All secrets live in `server/.env`, which git ignores. [server/.env.example](serv
 ```
 client/src/pages        one file per screen
 client/src/components   shared parts of the interface
+  components/auth       the role page and the five sign-in pages
+client/src/index.css    colours, type and spacing, for the light and dark themes
+client/public/assets    logo, photographs and vehicle pictures
 server/src/modules      API routes, grouped by area
 server/src/services     business rules: scheduling, finance, licence, AI, events
 server/src/jobs         reminders, and sending events to Make

@@ -29,7 +29,7 @@ export const toLocalInput = (v) => (v ? `${dateKey(v)}T${hm.format(d(v))}` : '')
 export const fromLocalInput = (s) => `${s}:00+05:30`;
 
 const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
-export const money = (paise) => inr.format((paise ?? 0) / 100);
+export const money = (paise) => inr.format((paise ?? 0) / 100).replace('-', '−');
 export const shortMoney = (paise) => {
   const r = (paise ?? 0) / 100;
   const a = Math.abs(r);
@@ -47,3 +47,10 @@ const WORDS = {
 export const label = (code) => (!code ? '' : WORDS[code] ?? code.charAt(0) + code.slice(1).toLowerCase().replaceAll('_', ' '));
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const inDays = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 0 ? `in ${n} days` : plural(-n, 'day') + ' ago');
+/** "Good morning" by the clock in Pune. */
+export const greeting = () => { const m = minuteOfDay(new Date()); return m < 720 ? 'Good morning' : m < 1020 ? 'Good afternoon' : 'Good evening'; };
+export const monthName = (ym, style = 'short') => new Intl.DateTimeFormat('en-IN', { month: style, timeZone: 'UTC' }).format(new Date(`${ym}-15T00:00:00Z`));
+/** 0 for Sunday, as the shift records count it. */
+export const weekdayOf = (key = dateKey()) => new Date(`${key}T00:00:00Z`).getUTCDay();
+/** Minutes as hours, for example 5.5 h. */
+export const hours = (minutes) => `${+(minutes / 60).toFixed(1)} h`;

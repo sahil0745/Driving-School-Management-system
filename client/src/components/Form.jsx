@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { CircleAlert, Eye, EyeOff } from 'lucide-react';
 import { fromLocalInput, label } from '../lib/format.js';
 import { Button, Modal, Note } from './ui.jsx';
 
@@ -29,18 +30,20 @@ export const v = {
 
 export function Field({ field, form }) {
   const id = useId();
-  const { name, label: text, type = 'text', options, hint, half, rows = 3, placeholder, autoComplete, any = 'Choose', step, min, max } = field;
+  const [seen, setSeen] = useState(false);
+  const { name, label: text, type = 'text', options, hint, half, rows = 3, placeholder, autoComplete, any = 'Choose', step, min, max, aside } = field;
   const error = form.formState.errors[name]?.message;
   const common = { id, 'aria-invalid': Boolean(error), 'aria-describedby': error || hint ? `${id}-n` : undefined, placeholder, autoComplete, ...form.register(name) };
-  const note = (error || hint) && <p id={`${id}-n`} className={`mt-1 text-[14px] ${error ? 'font-medium text-plate-red' : 'text-muted'}`}>{error ?? hint}</p>;
-  if (type === 'checkbox') return <div className="col-span-2"><label htmlFor={id} className="flex items-start gap-2.5 py-1"><input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-sign" {...common} /><span>{text}</span></label>{note}</div>;
+  const note = (error || hint) && <p id={`${id}-n`} className={`mt-1.5 flex items-start gap-1.5 text-[13.5px] ${error ? 'font-medium text-bad' : 'text-muted'}`}>{error && <CircleAlert className="mt-[2px] size-4" aria-hidden />}{error ?? hint}</p>;
+  if (type === 'checkbox') return <div className="col-span-2"><label htmlFor={id} className="flex min-h-11 items-start gap-3 rounded-control py-2.5 text-[15px]"><input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-(--vermilion)" {...common} /><span>{text}</span></label>{note}</div>;
   return (
     <div className={half ? 'col-span-2 sm:col-span-1' : 'col-span-2'}>
-      <label htmlFor={id} className="mb-1 block font-medium">{text}</label>
+      <div className="mb-1.5 flex items-baseline justify-between gap-3"><label htmlFor={id} className="text-[14px] font-semibold">{text}</label>{aside}</div>
       {type === 'select' ? <select className="field" {...common}>{any !== null && <option value="">{any}</option>}{options.map((o) => (typeof o === 'string' ? <option key={o} value={o}>{label(o)}</option> : <option key={o.value} value={o.value}>{o.label}</option>))}</select>
         : type === 'textarea' ? <textarea rows={rows} className="field" {...common} />
-          : type === 'money' ? <div className="relative"><span className="absolute top-[9px] left-3 text-muted" aria-hidden>₹</span><input inputMode="decimal" className="field pl-7!" {...common} /></div>
-            : <input type={type === 'datetime' ? 'datetime-local' : type} step={step} min={min} max={max} inputMode={type === 'number' ? 'numeric' : undefined} className="field" {...common} />}
+          : type === 'money' ? <div className="relative"><span className="absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" aria-hidden>₹</span><input inputMode="decimal" className="field pl-8!" {...common} /></div>
+            : type === 'password' ? <div className="relative"><input type={seen ? 'text' : 'password'} className="field pr-12!" {...common} /><button type="button" onClick={() => setSeen(!seen)} aria-label={seen ? 'Hide password' : 'Show password'} aria-pressed={seen} className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-muted transition-colors hover:text-ink">{seen ? <EyeOff className="size-[19px]" aria-hidden /> : <Eye className="size-[19px]" aria-hidden />}</button></div>
+              : <input type={type === 'datetime' ? 'datetime-local' : type} step={step} min={min} max={max} inputMode={type === 'number' ? 'numeric' : undefined} className="field" {...common} />}
       {note}
     </div>
   );
@@ -64,19 +67,19 @@ export function useFields(fields, onSubmit, defaults = {}) {
   return { form, submit, problem, busy: form.formState.isSubmitting };
 }
 
-export function FieldGrid({ fields, form }) {
+export function FieldGrid({ fields, form, className = 'gap-y-5' }) {
   const values = form.watch();
-  return <div className="grid grid-cols-2 gap-x-4 gap-y-4">{fields.filter((f) => !f.when || f.when(values)).map((f) => <Field key={f.name} field={f} form={form} />)}</div>;
+  return <div className={`grid grid-cols-2 gap-x-4 ${className}`}>{fields.filter((f) => !f.when || f.when(values)).map((f) => <Field key={f.name} field={f} form={form} />)}</div>;
 }
 
-export function FormModal({ title, fields, defaults, onSubmit, onClose, submit: text = 'Save', dismiss = 'Cancel', danger, intro, size }) {
+export function FormModal({ title, note, fields, defaults, onSubmit, onClose, submit: text = 'Save', dismiss = 'Cancel', danger, intro, size }) {
   const { form, submit, problem, busy } = useFields(fields, onSubmit, defaults);
   const id = useId();
   return (
-    <Modal title={title} onClose={onClose} size={size} footer={<><Button onClick={onClose}>{dismiss}</Button><Button kind={danger ? 'danger' : 'primary'} type="submit" form={id} busy={busy}>{text}</Button></>}>
+    <Modal title={title} note={note} onClose={onClose} size={size} footer={<><Button onClick={onClose}>{dismiss}</Button><Button kind={danger ? 'danger' : 'primary'} type="submit" form={id} busy={busy}>{text}</Button></>}>
       <form id={id} onSubmit={submit} noValidate>
-        {intro && <div className="mb-4 text-muted">{intro}</div>}
-        {problem && <div role="alert" className="mb-4"><Note tone="bad">{problem}</Note></div>}
+        {intro && <div className="mb-5 text-[15px] text-ink-2">{intro}</div>}
+        {problem && <div role="alert" className="mb-5"><Note tone="bad">{problem}</Note></div>}
         <FieldGrid fields={fields} form={form} />
       </form>
     </Modal>
