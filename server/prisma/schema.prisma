@@ -1,0 +1,908 @@
+// DriveFlow data model.
+// Conventions: money is integer paise, instants are timestamptz (UTC),
+// calendar-only values (licence dates, expiries) are DATE.
+// Overlap protection (exclusion constraints) and CHECK constraints live in the SQL migration.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  OTHER
+}
+
+enum VehicleType {
+  CAR
+  SCOOTER
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  TRIAL_SCHEDULED
+  TRIAL_COMPLETED
+  INTERESTED
+  CONVERTED
+  LOST
+}
+
+enum EnquirySource {
+  PHONE
+  WALK_IN
+  WHATSAPP
+  WEBSITE
+  REFERRAL
+}
+
+enum PricingModel {
+  PACKAGE
+  PER_LESSON
+}
+
+enum ModuleKind {
+  PRACTICAL
+  THEORY
+  SIMULATOR
+  SERVICE
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  UPGRADED
+}
+
+enum DocumentType {
+  ID_PROOF
+  ADDRESS_PROOF
+  AGE_PROOF
+  PHOTO
+  LEARNER_LICENCE
+  DRIVING_LICENCE
+  OTHER
+}
+
+enum DocumentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum VehicleStatus {
+  ACTIVE
+  MAINTENANCE
+  BREAKDOWN
+  INACTIVE
+}
+
+enum VehicleDocumentType {
+  INSURANCE
+  POLLUTION
+  FITNESS
+  REGISTRATION
+}
+
+enum MaintenanceKind {
+  SERVICE
+  REPAIR
+  BREAKDOWN
+  ISSUE_REPORT
+}
+
+enum MaintenanceStatus {
+  SCHEDULED
+  OPEN
+  DONE
+}
+
+enum BookingStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  LATE_CANCELLED
+  NO_SHOW
+}
+
+enum BookingChange {
+  CREATED
+  RESCHEDULED
+  VEHICLE_REASSIGNED
+  INSTRUCTOR_REASSIGNED
+  STARTED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum LicenceStatus {
+  DOCUMENTS_PENDING
+  APPLIED
+  ISSUED
+  TEST_BOOKED
+  PASSED
+  FAILED
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum TestResult {
+  PENDING
+  PASSED
+  FAILED
+}
+
+enum ChargeCategory {
+  COURSE_FEE
+  ADDITIONAL_LESSON
+  REFRESHER
+  LICENCE_SERVICE
+  GOVERNMENT_FEE
+  ADJUSTMENT
+  OTHER
+}
+
+enum PaymentKind {
+  PAYMENT
+  REFUND
+}
+
+enum ExpenseCategory {
+  FUEL
+  MAINTENANCE
+  INSURANCE
+  SALARY
+  RENT
+  MARKETING
+  FINE
+  OTHER
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+}
+
+enum WorkflowStatus {
+  PENDING
+  PROCESSING
+  DELIVERED
+  DRY_RUN
+  SKIPPED
+  FAILED
+  DEAD
+}
+
+// ───────────── Identity ─────────────
+
+model Role {
+  name        String   @id
+  label       String
+  permissions String[]
+  users       User[]
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  phone        String?
+  name         String
+  passwordHash String
+  roleName     String
+  role         Role      @relation(fields: [roleName], references: [name], onDelete: Restrict)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  learner           Learner?
+  parent            Parent?
+  instructor        Instructor?
+  sessions          RefreshSession[]
+  resetTokens       PasswordResetToken[]
+  assignedEnquiries Enquiry[]            @relation("EnquiryAssignee")
+  notifications     NotificationLog[]
+
+  @@index([roleName])
+}
+
+model RefreshSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+model Learner {
+  id                    String    @id @default(uuid()) @db.Uuid
+  userId                String    @unique @db.Uuid
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  dateOfBirth           DateTime? @db.Date
+  gender                Gender?
+  address               String?
+  pickupLocation        String?
+  preferredTime         String?
+  prefersWomanInstructor Boolean  @default(false)
+  holdsDrivingLicence   Boolean   @default(false)
+  contactConsent        Boolean   @default(false)
+  notes                 String?
+  enquiryId             String?   @unique @db.Uuid
+  enquiry               Enquiry?  @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  parents      ParentLearnerLink[]
+  enrollments  Enrollment[]
+  documents    EnrollmentDocument[]
+  bookings     Booking[]
+  licence      LearnerLicence?
+  mockAttempts MockTestAttempt[]
+}
+
+model Parent {
+  id     String              @id @default(uuid()) @db.Uuid
+  userId String              @unique @db.Uuid
+  user   User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  links  ParentLearnerLink[]
+}
+
+model ParentLearnerLink {
+  parentId     String   @db.Uuid
+  parent       Parent   @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  learnerId    String   @db.Uuid
+  learner      Learner  @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  relationship String   @default("Guardian")
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([parentId, learnerId])
+  @@index([learnerId])
+}
+
+// ───────────── Enquiries ─────────────
+
+model Enquiry {
+  id                 String        @id @default(uuid()) @db.Uuid
+  name               String
+  phone              String
+  email              String?
+  courseId           String?       @db.Uuid
+  course             Course?       @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  vehiclePreference  VehicleType?
+  hasLearnerLicence  Boolean?
+  pickupLocation     String?
+  preferredTime      String?
+  source             EnquirySource
+  status             EnquiryStatus @default(NEW)
+  notes              String?
+  contactConsent     Boolean       @default(false)
+  trialAt            DateTime?     @db.Timestamptz(3)
+  followUpDate       DateTime?     @db.Date
+  assignedToId       String?       @db.Uuid
+  assignedTo         User?         @relation("EnquiryAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  convertedAt        DateTime?     @db.Timestamptz(3)
+  createdAt          DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @db.Timestamptz(3)
+
+  followUps EnquiryFollowUp[]
+  learner   Learner?
+
+  @@index([status, createdAt])
+  @@index([followUpDate])
+  @@index([assignedToId])
+  @@index([phone])
+}
+
+/// Follow-up log. Also carries status changes, so it doubles as enquiry history.
+model EnquiryFollowUp {
+  id         String         @id @default(uuid()) @db.Uuid
+  enquiryId  String         @db.Uuid
+  enquiry    Enquiry        @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  channel    String
+  note       String
+  fromStatus EnquiryStatus?
+  toStatus   EnquiryStatus?
+  actorName  String
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([enquiryId, createdAt])
+}
+
+// ───────────── Courses and enrolments ─────────────
+
+model Course {
+  id                     String       @id @default(uuid()) @db.Uuid
+  code                   String       @unique
+  name                   String
+  description            String
+  vehicleType            VehicleType
+  pricingModel           PricingModel @default(PACKAGE)
+  pricePaise             Int
+  extraLessonPricePaise  Int?
+  lessonCount            Int
+  lessonMinutes          Int
+  homePickup             Boolean      @default(false)
+  includesLicenceService Boolean      @default(false)
+  requiresLicence        Boolean      @default(false)
+  isActive               Boolean      @default(true)
+  createdAt              DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime     @updatedAt @db.Timestamptz(3)
+
+  modules     CourseModule[]
+  skills      CourseSkill[]
+  enrollments Enrollment[]
+  enquiries   Enquiry[]
+}
+
+model CourseModule {
+  id       String     @id @default(uuid()) @db.Uuid
+  courseId String     @db.Uuid
+  course   Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  kind     ModuleKind
+  title    String
+  sessions Int        @default(1)
+  position Int        @default(0)
+
+  progress ModuleProgress[]
+
+  @@index([courseId])
+}
+
+model ModuleProgress {
+  enrollmentId      String       @db.Uuid
+  enrollment        Enrollment   @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  moduleId          String       @db.Uuid
+  module            CourseModule @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+  completedSessions Int          @default(0)
+  updatedAt         DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@id([enrollmentId, moduleId])
+}
+
+model Skill {
+  id       String        @id @default(uuid()) @db.Uuid
+  name     String        @unique
+  courses  CourseSkill[]
+  assessed LessonSkill[]
+}
+
+model CourseSkill {
+  courseId String @db.Uuid
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  skillId  String @db.Uuid
+  skill    Skill  @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  position Int    @default(0)
+
+  @@id([courseId, skillId])
+}
+
+/// Price and lesson counts are snapshotted here so later course edits never rewrite history.
+model Enrollment {
+  id              String           @id @default(uuid()) @db.Uuid
+  learnerId       String           @db.Uuid
+  learner         Learner          @relation(fields: [learnerId], references: [id], onDelete: Restrict)
+  courseId        String           @db.Uuid
+  course          Course           @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  status          EnrollmentStatus @default(ACTIVE)
+  pricePaise      Int
+  lessonsIncluded Int
+  extraLessons    Int              @default(0)
+  carriedLessons  Int              @default(0)
+  lessonMinutes   Int
+  upgradedFromId  String?          @unique @db.Uuid
+  upgradedFrom    Enrollment?      @relation("Upgrade", fields: [upgradedFromId], references: [id], onDelete: Restrict)
+  upgradedTo      Enrollment?      @relation("Upgrade")
+  startedAt       DateTime         @default(now()) @db.Timestamptz(3)
+  completedAt     DateTime?        @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+
+  bookings Booking[]
+  charges  Charge[]
+  payments Payment[]
+  invoices Invoice[]
+  modules  ModuleProgress[]
+
+  @@index([learnerId])
+  @@index([courseId, status])
+}
+
+model EnrollmentDocument {
+  id           String         @id @default(uuid()) @db.Uuid
+  learnerId    String         @db.Uuid
+  learner      Learner        @relation(fields: [learnerId], references: [id], onDelete: Restrict)
+  type         DocumentType
+  status       DocumentStatus @default(PENDING)
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  provider     String
+  storageKey   String
+  reviewNote   String?
+  uploadedById String?        @db.Uuid
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([learnerId, type])
+}
+
+// ───────────── Instructors ─────────────
+
+model Instructor {
+  id                   String        @id @default(uuid()) @db.Uuid
+  userId               String        @unique @db.Uuid
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  gender               Gender
+  licenceNumber        String        @unique
+  teaches              VehicleType[]
+  ratePerLessonPaise   Int           @default(0)
+  joinedOn             DateTime      @default(now()) @db.Date
+  createdAt            DateTime      @default(now()) @db.Timestamptz(3)
+
+  shifts   InstructorShift[]
+  leaves   InstructorLeave[]
+  bookings Booking[]
+  vehicles Vehicle[]
+  payouts  InstructorPayout[]
+  fines    TrafficFine[]
+}
+
+/// Weekly shift. weekday: 0 = Sunday. Minutes are school-local minutes since midnight.
+model InstructorShift {
+  id           String     @id @default(uuid()) @db.Uuid
+  instructorId String     @db.Uuid
+  instructor   Instructor @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  weekday      Int
+  startMinute  Int
+  endMinute    Int
+
+  @@index([instructorId, weekday])
+}
+
+model InstructorLeave {
+  id           String      @id @default(uuid()) @db.Uuid
+  instructorId String      @db.Uuid
+  instructor   Instructor  @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  startAt      DateTime    @db.Timestamptz(3)
+  endAt        DateTime    @db.Timestamptz(3)
+  reason       String
+  status       LeaveStatus @default(APPROVED)
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([instructorId, startAt])
+}
+
+// ───────────── Fleet ─────────────
+
+model Vehicle {
+  id                   String        @id @default(uuid()) @db.Uuid
+  registrationNumber   String        @unique
+  type                 VehicleType
+  model                String
+  status               VehicleStatus @default(ACTIVE)
+  isDualControl        Boolean       @default(false)
+  odometerKm           Int           @default(0)
+  nextServiceDate      DateTime?     @db.Date
+  insuranceExpiry      DateTime?     @db.Date
+  pollutionExpiry      DateTime?     @db.Date
+  fitnessExpiry        DateTime?     @db.Date
+  assignedInstructorId String?       @db.Uuid
+  assignedInstructor   Instructor?   @relation(fields: [assignedInstructorId], references: [id], onDelete: SetNull)
+  createdAt            DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @db.Timestamptz(3)
+
+  documents   VehicleDocument[]
+  maintenance VehicleMaintenance[]
+  fuel        FuelRecord[]
+  fines       TrafficFine[]
+  bookings    Booking[]
+  expenses    Expense[]
+
+  @@index([type, status])
+}
+
+model VehicleDocument {
+  id         String              @id @default(uuid()) @db.Uuid
+  vehicleId  String              @db.Uuid
+  vehicle    Vehicle             @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  type       VehicleDocumentType
+  number     String
+  provider   String?
+  issueDate  DateTime?           @db.Date
+  expiryDate DateTime            @db.Date
+  createdAt  DateTime            @default(now()) @db.Timestamptz(3)
+
+  @@index([vehicleId, type])
+  @@index([expiryDate])
+}
+
+model VehicleMaintenance {
+  id           String            @id @default(uuid()) @db.Uuid
+  vehicleId    String            @db.Uuid
+  vehicle      Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  kind         MaintenanceKind
+  status       MaintenanceStatus @default(OPEN)
+  description  String
+  startAt      DateTime          @db.Timestamptz(3)
+  endAt        DateTime?         @db.Timestamptz(3)
+  costPaise    Int               @default(0)
+  reportedById String?           @db.Uuid
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@index([vehicleId, status])
+}
+
+model FuelRecord {
+  id          String   @id @default(uuid()) @db.Uuid
+  vehicleId   String   @db.Uuid
+  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  filledAt    DateTime @db.Timestamptz(3)
+  millilitres Int
+  amountPaise Int
+  odometerKm  Int?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([vehicleId, filledAt])
+}
+
+model TrafficFine {
+  id            String      @id @default(uuid()) @db.Uuid
+  vehicleId     String      @db.Uuid
+  vehicle       Vehicle     @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  challanNumber String      @unique
+  offence       String
+  occurredAt    DateTime    @db.Timestamptz(3)
+  amountPaise   Int
+  isPaid        Boolean     @default(false)
+  instructorId  String?     @db.Uuid
+  instructor    Instructor? @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  bookingId     String?     @db.Uuid
+  booking       Booking?    @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  evidenceNote  String?
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([vehicleId])
+}
+
+// ───────────── Scheduling ─────────────
+
+/// blockStartAt = startAt minus the pickup buffer. Instructor and vehicle are
+/// occupied from blockStartAt; the learner only from startAt.
+model Booking {
+  id               String        @id @default(uuid()) @db.Uuid
+  enrollmentId     String        @db.Uuid
+  enrollment       Enrollment    @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  learnerId        String        @db.Uuid
+  learner          Learner       @relation(fields: [learnerId], references: [id], onDelete: Restrict)
+  instructorId     String        @db.Uuid
+  instructor       Instructor    @relation(fields: [instructorId], references: [id], onDelete: Restrict)
+  vehicleId        String        @db.Uuid
+  vehicle          Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  startAt          DateTime      @db.Timestamptz(3)
+  endAt            DateTime      @db.Timestamptz(3)
+  blockStartAt     DateTime      @db.Timestamptz(3)
+  status           BookingStatus @default(SCHEDULED)
+  countsAsUsed     Boolean       @default(false)
+  pickupLocation   String?
+  cancelledAt      DateTime?     @db.Timestamptz(3)
+  cancelReason     String?
+  cancelledById    String?       @db.Uuid
+  createdById      String?       @db.Uuid
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+
+  history BookingHistory[]
+  lesson  LessonRecord?
+  fines   TrafficFine[]
+
+  @@index([startAt, status])
+  @@index([instructorId, startAt])
+  @@index([vehicleId, startAt])
+  @@index([learnerId, startAt])
+  @@index([enrollmentId, status])
+}
+
+model BookingHistory {
+  id        String        @id @default(uuid()) @db.Uuid
+  bookingId String        @db.Uuid
+  booking   Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  change    BookingChange
+  before    Json?
+  after     Json?
+  reason    String?
+  actorName String
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([bookingId, createdAt])
+}
+
+// ───────────── Progress ─────────────
+
+model LessonRecord {
+  id              String        @id @default(uuid()) @db.Uuid
+  bookingId       String        @unique @db.Uuid
+  booking         Booking       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  summary         String
+  rating          Int
+  strengths       String?
+  improvements    String?
+  recommendations String?
+  nextFocus       String?
+  handoverNote    String?
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  skills          LessonSkill[]
+}
+
+model LessonSkill {
+  lessonId String       @db.Uuid
+  lesson   LessonRecord @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  skillId  String       @db.Uuid
+  skill    Skill        @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  score    Int
+
+  @@id([lessonId, skillId])
+}
+
+model MockTest {
+  id          String            @id @default(uuid()) @db.Uuid
+  title       String            @unique
+  description String
+  passPercent Int               @default(60)
+  minutes     Int               @default(15)
+  isActive    Boolean           @default(true)
+  questions   MockQuestion[]
+  attempts    MockTestAttempt[]
+}
+
+model MockQuestion {
+  id           String   @id @default(uuid()) @db.Uuid
+  testId       String   @db.Uuid
+  test         MockTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+  prompt       String
+  options      String[]
+  correctIndex Int
+  explanation  String?
+  position     Int      @default(0)
+
+  @@index([testId])
+}
+
+model MockTestAttempt {
+  id        String   @id @default(uuid()) @db.Uuid
+  testId    String   @db.Uuid
+  test      MockTest @relation(fields: [testId], references: [id], onDelete: Restrict)
+  learnerId String   @db.Uuid
+  learner   Learner  @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  answers   Json
+  correct   Int
+  total     Int
+  percent   Int
+  passed    Boolean
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([learnerId, createdAt])
+}
+
+// ───────────── Licence and RTO ─────────────
+
+model LearnerLicence {
+  id           String           @id @default(uuid()) @db.Uuid
+  learnerId    String           @unique @db.Uuid
+  learner      Learner          @relation(fields: [learnerId], references: [id], onDelete: Restrict)
+  number       String?          @unique
+  issueDate    DateTime?        @db.Date
+  expiryDate   DateTime?        @db.Date
+  status       LicenceStatus    @default(DOCUMENTS_PENDING)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+  appointments RTOAppointment[]
+
+  @@index([expiryDate])
+}
+
+model RTOAppointment {
+  id                      String            @id @default(uuid()) @db.Uuid
+  licenceId               String            @db.Uuid
+  licence                 LearnerLicence    @relation(fields: [licenceId], references: [id], onDelete: Restrict)
+  appointmentAt           DateTime          @db.Timestamptz(3)
+  rtoOffice               String
+  status                  AppointmentStatus @default(REQUESTED)
+  confirmationRef         String?
+  attemptNumber           Int
+  result                  TestResult        @default(PENDING)
+  resultNote              String?
+  recommendedExtraLessons Int               @default(0)
+  createdAt               DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@unique([licenceId, attemptNumber])
+  @@index([appointmentAt])
+}
+
+// ───────────── Finance ─────────────
+
+/// What the learner owes. Adjustments are signed; everything else is positive.
+model Charge {
+  id             String         @id @default(uuid()) @db.Uuid
+  enrollmentId   String         @db.Uuid
+  enrollment     Enrollment     @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  category       ChargeCategory
+  description    String
+  quantity       Int            @default(1)
+  unitPaise      Int
+  amountPaise    Int
+  invoiceId      String?        @db.Uuid
+  invoice        Invoice?       @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  createdById    String?        @db.Uuid
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([enrollmentId])
+  @@index([category, createdAt])
+}
+
+model Payment {
+  id           String      @id @default(uuid()) @db.Uuid
+  enrollmentId String      @db.Uuid
+  enrollment   Enrollment  @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  kind         PaymentKind @default(PAYMENT)
+  amountPaise  Int
+  method       String
+  reference    String?     @unique
+  note         String?
+  paidAt       DateTime    @default(now()) @db.Timestamptz(3)
+  receivedById String?     @db.Uuid
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([enrollmentId])
+  @@index([paidAt])
+}
+
+/// Snapshot of invoiced charges. School prices are tax-inclusive, so taxPaise is a
+/// component of schoolPaise, never added on top. Government fees carry no school tax.
+model Invoice {
+  id              String   @id @default(uuid()) @db.Uuid
+  number          String   @unique
+  enrollmentId    String   @db.Uuid
+  enrollment      Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  billToName      String
+  gstin           String?
+  taxRateBps      Int
+  schoolPaise     Int
+  taxPaise        Int
+  governmentPaise Int
+  totalPaise      Int
+  issuedAt        DateTime @default(now()) @db.Timestamptz(3)
+  charges         Charge[]
+
+  @@index([enrollmentId])
+}
+
+model Expense {
+  id          String          @id @default(uuid()) @db.Uuid
+  category    ExpenseCategory
+  description String
+  amountPaise Int
+  spentAt     DateTime        @db.Timestamptz(3)
+  vehicleId   String?         @db.Uuid
+  vehicle     Vehicle?        @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  /// e.g. "fuel:<id>" when generated by another module, so it can never be double-counted.
+  sourceKey   String?         @unique
+  createdById String?         @db.Uuid
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@index([spentAt])
+  @@index([vehicleId])
+}
+
+model InstructorPayout {
+  id           String       @id @default(uuid()) @db.Uuid
+  instructorId String       @db.Uuid
+  instructor   Instructor   @relation(fields: [instructorId], references: [id], onDelete: Restrict)
+  periodStart  DateTime     @db.Date
+  periodEnd    DateTime     @db.Date
+  lessonCount  Int
+  ratePaise    Int
+  amountPaise  Int
+  status       PayoutStatus @default(PENDING)
+  paidAt       DateTime?    @db.Timestamptz(3)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@unique([instructorId, periodStart, periodEnd])
+}
+
+// ───────────── Automation, audit, settings ─────────────
+
+model NotificationLog {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String?        @db.Uuid
+  user      User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId   String?        @db.Uuid
+  event     WorkflowEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  channel   String
+  recipient String?
+  title     String
+  body      String
+  status    String
+  readAt    DateTime?      @db.Timestamptz(3)
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([eventId])
+}
+
+/// Transactional outbox. Rows are written in the same transaction as the business
+/// change and delivered to Make.com afterwards.
+model WorkflowEvent {
+  id             String            @id @default(uuid()) @db.Uuid
+  type           String
+  idempotencyKey String            @unique
+  payload        Json
+  status         WorkflowStatus    @default(PENDING)
+  attempts       Int               @default(0)
+  nextAttemptAt  DateTime          @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime?         @db.Timestamptz(3)
+  lastError      String?
+  response       Json?
+  deliveredAt    DateTime?         @db.Timestamptz(3)
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
+  notifications  NotificationLog[]
+
+  @@index([status, nextAttemptAt])
+  @@index([type, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @db.Uuid
+  actorName String
+  action    String
+  entity    String
+  entityId  String?
+  detail    Json?
+  ip        String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}

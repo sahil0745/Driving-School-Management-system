@@ -1,0 +1,41 @@
+# Render blueprint for the API and its database. See docs/DEPLOYMENT.md.
+databases:
+  - name: driveflow-db
+    plan: basic-256mb
+    region: singapore
+    databaseName: driveflow
+    ipAllowList: []
+
+services:
+  - type: web
+    name: driveflow-api
+    runtime: node
+    plan: starter
+    region: singapore
+    rootDir: server
+    buildCommand: npm ci && npm run build
+    startCommand: npm run migrate && npm run seed && npm start
+    healthCheckPath: /health
+    disk:
+      name: documents
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: NODE_VERSION, value: "22" }
+      - key: DATABASE_URL
+        fromDatabase: { name: driveflow-db, property: connectionString }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: AUTOMATION_API_KEY, generateValue: true }
+      - { key: APP_URL, sync: false }
+      - { key: CORS_ORIGINS, sync: false }
+      - { key: TRUST_PROXY_HOPS, value: "2" }
+      - { key: RUN_SCHEDULER, value: "true" }
+      - { key: UPLOAD_DIR, value: /var/data/uploads }
+      - { key: STORAGE_PROVIDER, value: local }
+      - { key: OWNER_EMAIL, sync: false }
+      - { key: OWNER_PASSWORD, sync: false }
+      - { key: GEMINI_API_KEY, sync: false }
+      - { key: MAKE_WEBHOOK_URL, sync: false }
+      - { key: MAKE_WEBHOOK_TOKEN, sync: false }
+      - { key: MAKE_DRY_RUN, value: "true" }
