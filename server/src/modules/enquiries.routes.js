@@ -5,7 +5,7 @@ import { config } from '../config.js';
 import { db, lockRow, transaction } from '../lib/db.js';
 import { conflict, notFound, unprocessable } from '../lib/errors.js';
 import { created, dateOnly, email, id, instant, ok, optText, pageMeta, pageQuery, paging, phone, text, validate } from '../lib/http.js';
-import { asDate } from '../lib/time.js';
+import { asDate, today } from '../lib/time.js';
 import { audit } from '../lib/audit.js';
 import { getSettings } from '../lib/settings.js';
 import { can } from '../middleware/auth.js';
@@ -58,7 +58,7 @@ enquiriesRouter.get('/', validate({ query: pageQuery.extend({ status: z.enum(STA
   const q = req.valid.query;
   const where = {
     status: q.status ?? (q.due ? { notIn: ['CONVERTED', 'LOST'] } : undefined), source: q.source, assignedToId: q.assignedToId,
-    ...(q.due && { followUpDate: { lte: new Date() } }),
+    ...(q.due && { followUpDate: { lte: asDate(today()) } }),
     ...(q.search && { OR: ['name', 'phone', 'email', 'pickupLocation'].map((f) => ({ [f]: { contains: q.search, mode: 'insensitive' } })) }),
   };
   const [rows, total] = await Promise.all([db.enquiry.findMany({ where, include, orderBy: { createdAt: 'desc' }, ...paging(q) }), db.enquiry.count({ where })]);

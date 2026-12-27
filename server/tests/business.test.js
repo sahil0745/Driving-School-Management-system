@@ -1,7 +1,7 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { as, addDays, code, course, db, instructor, learner, rawBooking, today, tomorrow, user, vehicle } from './helpers.js';
 import { accountBalance, includedTax } from '../src/services/finance.js';
-import { addMonths } from '../src/lib/time.js';
+import { addMonths, fromLocal } from '../src/lib/time.js';
 
 let owner, staff, ownerUser;
 beforeAll(async () => { ownerUser = await user('OWNER'); owner = await as(ownerUser); staff = await as(await user('STAFF')); });
@@ -20,6 +20,11 @@ describe('enquiry to enrolment', () => {
     expect([l.user.name, l.pickupLocation, l.enrollments[0].account.outstandingPaise]).toEqual(['Asha Rao', 'Aundh', 750000]);
     expect((await staff.get(`/enquiries/${e.id}`)).body.data).toMatchObject({ status: 'CONVERTED', name: 'Asha Rao', learner: { id: learnerId } });
     expect((await owner.del(`/enquiries/${e.id}`)).status).toBe(409);
+  });
+  it('lists a follow-up due today from midnight, India time', async () => {
+    const e = (await staff.post('/enquiries', { name: 'Due Today', phone: '9876543212', source: 'PHONE', followUpDate: today() })).body.data;
+    vi.useFakeTimers({ toFake: ['Date'], now: fromLocal(today(), 60) });
+    try { expect((await staff.get('/enquiries?due=true')).body.data.map((r) => r.id)).toContain(e.id); } finally { vi.useRealTimers(); }
   });
   it('rolls everything back when the enrolment is not allowed', async () => {
     const e = (await staff.post('/enquiries', { name: 'No Licence', phone: '9876543211', source: 'PHONE' })).body.data;

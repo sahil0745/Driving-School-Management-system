@@ -8,12 +8,13 @@ const shared = { viewTransitionName: 'role-photo' };
 const HERO = 'rise font-display font-extrabold tracking-[-0.035em] leading-[1.04] text-[clamp(38px,3.700vw,58px)]';
 const LEAD = 'rise mt-4 text-[17px] leading-relaxed';
 
-/** Full photo in daylight; the learning road runs across the foot of it. */
+/** The photo fades into the dark panel; the learning road runs across the foot of it. */
 function LearnerVisual({ role }) {
   return (
     <div className="on-graphite relative flex h-full flex-col justify-end bg-carbon">
-      <div className="settle absolute inset-0" style={shared}><Photo eager name="learner" sizes={SIZES} alt={role.alt} focus={role.focus} /></div>
-      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgb(20_21_24/0.97)_0%,rgb(20_21_24/0.88)_28%,rgb(20_21_24/0.3)_54%,transparent_70%),radial-gradient(74%_46%_at_4%_60%,rgb(20_21_24/0.82),transparent_78%),linear-gradient(to_bottom,rgb(20_21_24/0.5),transparent_20%)]" />
+      <div className="settle absolute inset-y-0 right-0 w-[86%] [mask-image:linear-gradient(to_right,transparent,#000_26%),linear-gradient(to_top,transparent_12%,#000_62%)] [mask-composite:intersect]" style={shared}><Photo eager name={role.photo} sizes="(min-width: 1024px) 60vw, 100vw" alt={role.alt} focus={role.focus} /></div>
+      {/* Shade only behind the words and the logo, so the face stays bright. */}
+      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(62%_36%_at_14%_60%,rgb(20_21_24/0.88)_30%,transparent),radial-gradient(38%_16%_at_12%_6%,rgb(20_21_24/0.8)_30%,transparent)]" />
       <div className="relative px-10 xl:px-14"><p className={`${HERO} max-w-[13ch] text-white`}>{role.heading}</p><p className={`${LEAD} max-w-[36ch] text-on-dark`} style={{ '--i': 1 }}>{role.text}</p></div>
       <AuthJourney steps={role.steps} shape="road" label="From enrolment to licence" className="mt-4 mb-7 overflow-hidden xl:mb-10" />
     </div>
@@ -44,13 +45,15 @@ function OwnerVisual({ role }) {
     </div>
   );
 }
-/** Light and orderly, like a clear desk. */
+/** Light and orderly, like a clear desk. The steps stand on the photo. */
 function StaffVisual({ role }) {
   return (
-    <div className="flex h-full flex-col bg-silver pt-[104px] pb-9 pl-10 dark:bg-surface xl:pl-14">
+    <div className="flex h-full flex-col bg-silver pt-[104px] pl-10 dark:bg-surface xl:pl-14">
       <p className={`${HERO} max-w-[14ch] pr-8`}>{role.heading}</p><p className={`${LEAD} max-w-[44ch] pr-8 text-ink-2`} style={{ '--i': 1 }}>{role.text}</p>
-      <div className="settle mt-7 min-h-0 flex-1 overflow-hidden rounded-l-[28px]" style={shared}><Photo eager name="staff" sizes={SIZES} alt={role.alt} focus="50% 26%" /></div>
-      <AuthJourney steps={role.steps} shape="line" label="How work moves through the office" className="mt-7 mr-8" />
+      <div className="on-graphite relative mt-7 min-h-0 flex-1">
+        <div className="settle absolute inset-0 overflow-hidden rounded-tl-[28px]" style={shared}><Photo eager name="staff" sizes={SIZES} alt={role.alt} focus={role.focus} /><div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgb(20_21_24/0.9),rgb(20_21_24/0.6)_22%,transparent_46%)]" /></div>
+        <AuthJourney steps={role.steps} shape="line" label="How work moves through the office" className="absolute! inset-x-8 bottom-6" />
+      </div>
     </div>
   );
 }

@@ -1,30 +1,26 @@
 import { useId } from 'react';
 
-// The mark: a learner's L in front, a road that sweeps up into the bowl of a D.
-const L = 'M4 4h9v30.500h6V44H4z';
-const ROAD = 'M22 44c13.500 0 21.500-8.200 21.500-20.500C43.500 11.500 35.500 4 22.500 4H16v4.200h6.600c9.400 0 13.400 6 13.400 14.800 0 7.500-4.500 11.500-14 11.500z';
-const CENTRE = 'M24.500 39.400c9.300-.3 15.200-6 15.300-15.400.1-9.200-5-16.500-15-17.700';
-const LEAN = 'translate(5.500) skewX(-9)';
+// The mark: a D leaning forward, with a road running through the middle of it.
+const D = 'M55 4H195C258 4 300 42 300 104C300 182 250 240 168 240H0L52 80H110L82 186H150C204 186 238 152 238 106C238 78 218 60 186 60H38Z';
+const ROAD = 'M134 80H197L120 163H104Z';
+const STROKE = 'M46 32H190C236 32 269 60 269 104C269 164 228 213 160 213H40L84 70';
 
-export function Mark({ className = 'size-8', detail = true }) {
-  return (
-    <svg viewBox="0 0 48 48" className={className} aria-hidden>
-      <g transform={LEAN}><path d={L} fill="currentColor" /><path d={ROAD} fill="var(--mark)" />{detail && <path d={CENTRE} fill="none" stroke="#fff" strokeWidth="1.500" strokeDasharray="5 4" />}</g>
-    </svg>
-  );
+export function Mark({ className = 'size-8' }) {
+  return <svg viewBox="0 0 300 244" className={className} aria-hidden><path d={D} fill="var(--mark)" /><path d={ROAD} fill="var(--mark-2)" /></svg>;
+}
+export const Wordmark = ({ className = '' }) => <span className={`font-display leading-none font-extrabold tracking-[-0.035em] ${className}`}>Drive<span className="text-[var(--mark)]">Flow</span></span>;
+
+export function Logo({ className = '', mark = 'h-[34px] w-[42px]', text = 'text-[25px]' }) {
+  return <span className={`inline-flex items-center gap-2.5 text-ink ${className}`}><Mark className={mark} /><Wordmark className={text} /></span>;
 }
 
-export function Logo({ className = '', mark = 'size-9', text = 'text-[22px]', compact }) {
-  return <span className={`inline-flex items-center gap-2.5 text-ink ${className}`}><Mark className={mark} /><span className={`font-display leading-none font-extrabold tracking-[-0.035em] ${text} ${compact ? 'sr-only' : ''}`}>DriveFlow</span></span>;
-}
-
-/** Shown while the app opens: the road draws itself into the logo. */
+/** Shown while the app opens: the D draws itself. */
 export function LoadingMark({ className = 'size-16' }) {
   const id = useId();
   return (
-    <svg viewBox="0 0 48 48" className={`text-ink ${className}`} aria-hidden>
-      <defs><mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><path d="M20 39.400h4.500c9.300-.3 15.200-6 15.300-15.400.1-9.200-5-17.700-24-17.900" fill="none" stroke="#fff" strokeWidth="13" pathLength="1" strokeDasharray="1" strokeDashoffset="1" style={{ animation: 'draw-loop 1.500s var(--ease) infinite' }} /></mask></defs>
-      <g transform={LEAN}><path d={L} fill="currentColor" /><path d={ROAD} fill="var(--silver)" /><g mask={`url(#${id})`}><path d={ROAD} fill="var(--mark)" /><path d={CENTRE} fill="none" stroke="#fff" strokeWidth="1.500" strokeDasharray="5 4" /></g></g>
+    <svg viewBox="0 0 300 244" className={className} aria-hidden>
+      <defs><mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="244"><path d={STROKE} fill="none" stroke="#fff" strokeWidth="80" pathLength="1" strokeDasharray="1" strokeDashoffset="1" style={{ animation: 'draw-loop 1.500s var(--ease) infinite' }} /></mask></defs>
+      <path d={D} fill="var(--silver)" /><path d={D} fill="var(--mark)" mask={`url(#${id})`} />
     </svg>
   );
 }

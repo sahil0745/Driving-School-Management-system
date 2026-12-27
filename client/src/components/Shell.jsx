@@ -8,7 +8,7 @@ import { fmtLong, fmtWhen } from '../lib/format.js';
 import { useCrumb } from '../lib/crumbs.js';
 import { useIndicator, useMedia } from '../lib/motion.js';
 import { useTheme } from '../lib/theme.jsx';
-import { Mark } from './brand.jsx';
+import { Mark, Wordmark } from './brand.jsx';
 import { Avatar, BoardLoading, Empty, IconButton, Load, Menu, Modal, SearchBox } from './ui.jsx';
 import { useFeedback } from './feedback.jsx';
 
@@ -117,7 +117,7 @@ function Side({ groups, small, user, onPick, onPoint }) {
     </>
   );
 }
-const Brand = ({ small }) => <Link to="/" className="flex items-center gap-2.5 text-ink"><Mark className="size-9" /><span className={`leading-none transition-opacity duration-150 ${small ? 'opacity-0' : ''}`}><span className="block font-display text-[20px] font-extrabold tracking-[-0.035em]">DriveFlow</span><span className="mt-1 block text-[12px] whitespace-nowrap text-muted">FirstGear, Pune</span></span><span className="sr-only">, home</span></Link>;
+const Brand = ({ small }) => <Link to="/" className="flex items-center gap-2.5 text-ink"><Mark className="size-9" /><span className={`leading-none transition-opacity duration-150 ${small ? 'opacity-0' : ''}`}><Wordmark className="block text-[20px]" /><span className="mt-1 block text-[12px] whitespace-nowrap text-muted">FirstGear, Pune</span></span><span className="sr-only">, home</span></Link>;
 
 function Crumbs({ groups }) {
   const { pathname } = useLocation();

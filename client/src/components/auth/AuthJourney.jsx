@@ -27,7 +27,7 @@ const SHAPES = {
   // Office staff: a straight, tidy line of steps.
   line: (w, n) => {
     const at = Array.from({ length: n }, (_, i) => [24 + ((w - 48) * 0.88 * i) / (n - 1), 25]);
-    return { h: 92, at, left: true, node: 'size-[46px] rounded-[13px] border border-line-strong bg-surface text-ink', text: 'text-ink', drop: 32, art: <>{line(`M24 25H${at.at(-1)[0]}`, { stroke: 'var(--line-strong)', strokeWidth: 2 })}{drawn(`M24 25H${at.at(-1)[0]}`, { stroke: 'var(--vermilion)', strokeWidth: 2.5 })}</> };
+    return { h: 92, at, left: true, node: 'size-[46px] rounded-[13px] border border-line-strong bg-surface text-ink', text: 'text-white', drop: 32, art: <>{line(`M24 25H${at.at(-1)[0]}`, { stroke: 'rgb(255 255 255 / .4)', strokeWidth: 2 })}{drawn(`M24 25H${at.at(-1)[0]}`, { stroke: 'var(--accent)', strokeWidth: 2.5 })}</> };
   },
   // Parent: a gentle path walked together, from top to bottom.
   wave: (w, n) => {
