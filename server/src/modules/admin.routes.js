@@ -1,9 +1,10 @@
 import { Router } from 'express';
+import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { db, transaction } from '../lib/db.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
-import { created, email, ok, pageMeta, pageQuery, paging, phone, text, validate } from '../lib/http.js';
+import { created, email, ok, pageMeta, pageQuery, paging, password, phone, text, validate } from '../lib/http.js';
 import { audit } from '../lib/audit.js';
 import { SETTINGS, getSettings } from '../lib/settings.js';
 import { can, has } from '../middleware/auth.js';
@@ -73,6 +74,21 @@ adminRouter.post('/users/:id/password-link', can('users.manage', 'learners.manag
     await audit(tx, req, 'user.reset_link_issued', 'User', user.id);
     return { url: `${config.APP_URL}/reset-password#${token}`, expiresInHours: 24 };
   }));
+});
+/** The owner may choose a new password for anyone but an owner, who must know the current one (/auth/change-password). */
+adminRouter.post('/users/:id/password', can('users.manage'), validate({ body: z.object({ password }) }), async (req, res) => {
+  const user = await db.user.findUnique({ where: { id: req.params.id } });
+  if (!user) throw notFound('User');
+  if (user.roleName === 'OWNER') throw forbidden('Owners change their own password in Your account');
+  const passwordHash = await bcrypt.hash(req.valid.body.password, 11);
+  await transaction(async (tx) => {
+    await tx.user.update({ where: { id: user.id }, data: { passwordHash } });
+    // Unused links and open sessions end with the old password.
+    await tx.passwordResetToken.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } });
+    await tx.refreshSession.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
+    await audit(tx, req, 'user.password_set', 'User', user.id, { name: user.name });
+  });
+  ok(res, { changed: true });
 });
 
 adminRouter.get('/audit', can('audit.view'), validate({ query: pageQuery }), async (req, res) => {

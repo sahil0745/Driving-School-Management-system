@@ -244,6 +244,7 @@ Money is in whole paise (`750000` is ₹7,500). Dates are `YYYY-MM-DD`; times ar
 | POST | `/api/admin/users` | `users.manage` | `name, email, phone, role` |
 | PATCH | `/api/admin/users/:id/active` | `users.manage` | `isActive` |
 | POST | `/api/admin/users/:id/password-link` | `users.manage` or `learners.manage` |  |
+| POST | `/api/admin/users/:id/password` | `users.manage`, never for an owner's account | `password` |
 | GET | `/api/admin/audit` | `audit.view` | query: `page?, pageSize?, search?` |
 | GET | `/api/admin/automation` | `automation.view` | query: `page?, pageSize?, search?` |
 | POST | `/api/admin/automation/run` | `automation.manage` |  |

@@ -52,6 +52,27 @@ describe('authentication', () => {
     expect((await session.get('/auth/me')).status).toBe(401);
     expect(await db.passwordResetToken.count({ where: { tokenHash: token } })).toBe(0);
   });
+  it('lets only the owner set a new password for other people', async () => {
+    const people = [await user('STAFF'), (await instructor()).user, (await learner()).user, await user('PARENT', { parent: { create: {} } })];
+    for (const u of people) {
+      const path = `/admin/users/${u.id}/password`;
+      const session = await as(u);
+      const login = async (password) => (await request(app).post('/api/auth/login').send({ email: u.email, password })).status;
+      const token = (await owner.post(`${path}-link`)).body.data.url.split('#')[1];
+      expect((await request(app).post(`/api${path}`).send({ password: 'taken-over-1' })).status).toBe(401);
+      for (const c of [staff, teacher, me, parent, session]) expect((await c.post(path, { password: 'taken-over-1' })).status, u.roleName).toBe(403);
+      expect(code(await owner.post(path, { password: 'short' }))).toBe('VALIDATION_FAILED');
+      expect([await login('test-password-1'), (await session.get('/auth/me')).status], u.roleName).toEqual([200, 200]);
+      expect((await owner.post(path, { password: 'set-by-owner-1' })).status).toBe(200);
+      expect([await login('test-password-1'), await login('set-by-owner-1'), (await session.get('/auth/me')).status], u.roleName).toEqual([401, 200, 401]);
+      expect(code(await request(app).post('/api/auth/reset-password').send({ token, password: 'from-an-old-link' }))).toBe('INVALID_RESET_LINK');
+    }
+    const log = await db.auditLog.findMany({ where: { action: 'user.password_set' }, orderBy: { createdAt: 'asc' } });
+    expect(log.map((l) => l.entityId)).toEqual(people.map((u) => u.id));
+    expect(JSON.stringify(log)).not.toMatch(/set-by-owner|\$2[aby]\$/);
+    // An owner's password needs the current one, so an unlocked screen is not enough to take over the school.
+    for (const id of [(await owner.get('/auth/me')).body.data.id, (await user('OWNER')).id]) expect((await owner.post(`/admin/users/${id}/password`, { password: 'set-by-owner-1' })).status).toBe(403);
+  });
 });
 
 describe('role and record isolation', () => {

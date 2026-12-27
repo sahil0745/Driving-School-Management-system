@@ -135,12 +135,13 @@ function Rules({ group, all, draft, setDraft, busy, onSave }) {
 /* ---------- People and records ---------- */
 function People() {
   const { user } = useAuth();
-  const { confirm } = useFeedback();
+  const { confirm, toast } = useFeedback();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
   const [adding, setAdding] = useState(false);
   const [link, setLink] = useState(null);
+  const [who, setWho] = useState(null); // whose password is being changed
   const [run, busy] = useAction();
   const q = useQuery('/admin/users', { page, search: useDebounced(search), role });
   const toggle = async (u) => {
@@ -154,9 +155,10 @@ function People() {
       <Load query={q} rows={8} empty={<Empty icon={Users} title="No accounts match" action={<Button onClick={() => { setSearch(''); setRole(''); }}>Show everyone</Button>}>Try another name, email or role.</Empty>}>{(rows) => <Table caption="Accounts" rows={rows} columns={[
         { head: 'Name', cell: (u) => <Person name={u.name} note={u.email} size="size-9 text-[13px]" /> },
         { head: 'Role', corner: true, cell: (u) => <>{u.isActive ? <span className="block">{label(u.roleName)}</span> : <Tag>{label(u.roleName)}, deactivated</Tag>}<span className="block text-[13.5px] whitespace-nowrap text-muted in-[[data-stack]]:hidden">{u.lastLoginAt ? `Last here ${fmtWhen(u.lastLoginAt)}` : 'Never signed in'}</span></> },
-        { head: 'Actions', quiet: true, align: 'right', cell: (u) => <span className="flex gap-2 justify-end in-[[data-stack]]:justify-start"><Button small icon={KeyRound} busy={busy} disabled={!u.isActive} onClick={() => newLink(u)}>Password link</Button>{u.id !== user.id && <Button small icon={u.isActive ? UserX : UserCheck} busy={busy} onClick={() => toggle(u)} aria-label={`${u.isActive ? 'Deactivate' : 'Activate'} ${u.name}`} title={u.isActive ? 'Deactivate' : 'Activate'}><span className="hidden in-[[data-stack]]:inline">{u.isActive ? 'Deactivate' : 'Activate'}</span></Button>}</span> },
+        { head: 'Actions', quiet: true, align: 'right', cell: (u) => <span className="flex gap-2 justify-end in-[[data-stack]]:justify-start">{u.roleName === 'OWNER' ? <Button small icon={KeyRound} busy={busy} disabled={!u.isActive} onClick={() => newLink(u)}>Password link</Button> : <Button small disabled={busy || !u.isActive} onClick={() => setWho(u)} aria-label={`Change password for ${u.name}`}><KeyRound className="hidden size-[18px] in-[[data-stack]]:inline" aria-hidden />Change password</Button>}{u.id !== user.id && <Button small icon={u.isActive ? UserX : UserCheck} busy={busy} onClick={() => toggle(u)} aria-label={`${u.isActive ? 'Deactivate' : 'Activate'} ${u.name}`} title={u.isActive ? 'Deactivate' : 'Activate'}><span className="hidden in-[[data-stack]]:inline">{u.isActive ? 'Deactivate' : 'Activate'}</span></Button>}</span> },
       ]} />}</Load><Pager meta={q.meta} onPage={setPage} />
       {adding && <FormModal title="Add office account" submit="Add account" onClose={() => setAdding(false)} intro="Add instructors, learners and parents from their own pages." defaults={{ role: 'STAFF' }} fields={[{ name: 'name', label: 'Full name', rule: v.text(100) }, { name: 'email', label: 'Email', type: 'email', half: true, rule: v.email }, { name: 'phone', label: 'Phone', type: 'tel', half: true, rule: v.phone }, { name: 'role', label: 'Role', type: 'select', any: null, options: [{ value: 'STAFF', label: 'Office staff' }, { value: 'OWNER', label: 'Owner, with full access' }], rule: v.pick }]} onSubmit={async (b) => { const { data } = await api.post('/admin/users', b); setAdding(false); setLink({ url: data.activationUrl, name: b.name, days: 7, title: `${b.name} is added` }); q.reload(); }} />}
+      {who && <FormModal title="Change password" note={`${who.name}, ${who.email}`} submit="Change password" onClose={() => setWho(null)} intro="They are signed out at once and sign in with the new password from then on. Tell them yourself, because nobody can look it up later." fields={[{ name: 'password', label: 'New password', type: 'password', autoComplete: 'new-password', hint: 'At least 8 characters', rule: v.password, aside: <button type="button" className="link relative text-[14px] after:absolute after:-inset-x-2 after:-inset-y-3" onClick={() => { setWho(null); newLink(who); }}>Make a link instead</button> }]} onSubmit={async (b) => { await api.post(`/admin/users/${who.id}/password`, b); setWho(null); toast(`Password changed for ${who.name}`); }} />}
       {link && <LinkDialog {...link} onClose={() => setLink(null)} />}
     </Section>
   );
